@@ -295,8 +295,8 @@ export default function LoanDetailScreen() {
                                     </View>
                                     <Text style={[styles.value, { color: '#92400E', fontWeight: '700', fontSize: 16 }]}>
                                         {(() => {
-                                            // Calculate daily interest
-                                            const principal = balance.principalOutstanding;
+                                            // Calculate daily interest on total outstanding balance
+                                            const principal = balance.totalOutstanding;
                                             let dailyRate = 0;
 
                                             if (loan.interest_rate_period === 'day') {
