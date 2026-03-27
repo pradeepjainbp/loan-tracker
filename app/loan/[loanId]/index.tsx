@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, A
 import { Button, Card, Chip, Divider, FAB, IconButton, ProgressBar } from 'react-native-paper';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useAuthStore } from '@/stores/authStore';
 import { useLoansStore } from '@/stores/loansStore';
 import { useLedgerStore } from '@/stores/ledgerStore';
 import { formatCurrency } from '@/utils/formatting/currency';
@@ -16,6 +17,7 @@ import type { Transaction } from '@/types/domain';
 export default function LoanDetailScreen() {
     const router = useRouter();
     const { loanId } = useLocalSearchParams<{ loanId: string }>();
+    const { user } = useAuthStore();
     const { loans, parties, loading: loansLoading, fetchLoanById, deleteLoan } = useLoansStore();
     const { transactionsByLoan, loading: ledgerLoading, fetchTransactions } = useLedgerStore();
 
@@ -24,6 +26,7 @@ export default function LoanDetailScreen() {
     const loanTransactions = transactionsByLoan.get(loanId || '') || [];
 
     const [userRole, setUserRole] = useState<'lent' | 'borrowed' | 'observer'>('lent');
+    const [userPermission, setUserPermission] = useState<'admin' | 'editor' | 'viewer'>('viewer');
 
     useEffect(() => {
         if (loanId) {
@@ -33,15 +36,17 @@ export default function LoanDetailScreen() {
     }, [loanId]);
 
     useEffect(() => {
-        const userParty = loanParties.find((p) => p.status === 'active');
+        // Find specifically the current user's active party
+        const userParty = loanParties.find((p) => p.user_id === user?.id && p.status === 'active');
         if (userParty) {
+            setUserPermission(userParty.permission);
             switch (userParty.relationship) {
                 case 'lender': setUserRole('lent'); break;
                 case 'borrower': setUserRole('borrowed'); break;
                 case 'observer': setUserRole('observer'); break;
             }
         }
-    }, [loanParties]);
+    }, [loanParties, user]);
 
     const handleRefresh = useCallback(async () => {
         if (loanId) {
@@ -230,18 +235,22 @@ export default function LoanDetailScreen() {
                         <View style={styles.sectionHeader}>
                             <Text style={styles.cardTitle}>Loan Details</Text>
                             <View style={{ flexDirection: 'row', gap: 8 }}>
-                                <IconButton
-                                    icon="pencil"
-                                    size={20}
-                                    onPress={() => router.push(`/modals/create-loan?loanId=${loanId}`)}
-                                    iconColor="#6366F1"
-                                />
-                                <IconButton
-                                    icon="delete"
-                                    size={20}
-                                    onPress={() => handleDeleteLoan()}
-                                    iconColor="#DC2626"
-                                />
+                                {userPermission !== 'viewer' && (
+                                    <IconButton
+                                        icon="pencil"
+                                        size={20}
+                                        onPress={() => router.push(`/modals/create-loan?loanId=${loanId}`)}
+                                        iconColor="#6366F1"
+                                    />
+                                )}
+                                {userPermission === 'admin' && (
+                                    <IconButton
+                                        icon="delete"
+                                        size={20}
+                                        onPress={() => handleDeleteLoan()}
+                                        iconColor="#DC2626"
+                                    />
+                                )}
                             </View>
                         </View>
                         <Divider style={styles.divider} />
@@ -355,7 +364,9 @@ export default function LoanDetailScreen() {
                                     <Text style={[styles.tableCell, styles.tableCellHeader, { width: 110 }]}>Amount</Text>
                                     <Text style={[styles.tableCell, styles.tableCellHeader, { width: 120 }]}>Balance</Text>
                                     <Text style={[styles.tableCell, styles.tableCellHeader, { width: 110 }]}>Per Day Int.</Text>
-                                    <Text style={[styles.tableCell, styles.tableCellHeader, { width: 60 }]}>Edit</Text>
+                                    {userPermission !== 'viewer' && (
+                                        <Text style={[styles.tableCell, styles.tableCellHeader, { width: 60 }]}>Edit</Text>
+                                    )}
                                 </View>
 
                                 {/* Calculate daily rate once */}
@@ -390,7 +401,9 @@ export default function LoanDetailScreen() {
                                                 <Text style={[styles.tableCell, { width: 110, color: '#DC2626', fontWeight: '600' }]}>
                                                     {dailyRate > 0 ? formatCurrency(loan.principal_initial * dailyRate, loan.currency) : '-'}
                                                 </Text>
-                                                <View style={[styles.tableCell, { width: 60 }]} />
+                                                {userPermission !== 'viewer' && (
+                                                    <View style={[styles.tableCell, { width: 60 }]} />
+                                                )}
                                             </View>
 
                                             {/* Transaction Rows */}
@@ -459,12 +472,14 @@ export default function LoanDetailScreen() {
                                                             <Text style={[styles.tableCell, { width: 110, color: dailyInterest > 0 ? '#DC2626' : '#6B7280', fontWeight: '600' }]}>
                                                                 {dailyRate > 0 ? formatCurrency(dailyInterest, loan.currency) : '-'}
                                                             </Text>
-                                                            <TouchableOpacity
-                                                                style={[styles.tableCell, { width: 60, alignItems: 'center', justifyContent: 'center' }]}
-                                                                onPress={() => handleEditTransaction(txn.id)}
-                                                            >
-                                                                <IconButton icon="pencil" size={18} iconColor="#6366F1" style={{ margin: 0 }} />
-                                                            </TouchableOpacity>
+                                                            {userPermission !== 'viewer' && (
+                                                                <TouchableOpacity
+                                                                    style={[styles.tableCell, { width: 60, alignItems: 'center', justifyContent: 'center' }]}
+                                                                    onPress={() => handleEditTransaction(txn.id)}
+                                                                >
+                                                                    <IconButton icon="pencil" size={18} iconColor="#6366F1" style={{ margin: 0 }} />
+                                                                </TouchableOpacity>
+                                                            )}
                                                         </View>
                                                     );
                                                 })
@@ -508,10 +523,13 @@ export default function LoanDetailScreen() {
                                                                 <Text style={[styles.tableCell, { width: 120, fontWeight: '700', color: '#DC2626' }]}>
                                                                     {formatCurrency(Math.max(0, currentBalance), loan.currency)}
                                                                 </Text>
-                                                                <Text style={[styles.tableCell, { width: 110, color: '#DC2626', fontWeight: '700' }]}>
-                                                                    {dailyRate > 0 ? formatCurrency(currentDailyInterest, loan.currency) : '-'}
-                                                                </Text>
-                                                            </View>
+                                                                    <Text style={[styles.tableCell, { width: 110, color: '#DC2626', fontWeight: '700' }]}>
+                                                                        {dailyRate > 0 ? formatCurrency(currentDailyInterest, loan.currency) : '-'}
+                                                                    </Text>
+                                                                    {userPermission !== 'viewer' && (
+                                                                        <View style={[styles.tableCell, { width: 60 }]} />
+                                                                    )}
+                                                                </View>
 
                                                             {/* Total Row */}
                                                             <View style={[styles.tableRow, styles.tableTotalRow]}>
@@ -542,11 +560,12 @@ export default function LoanDetailScreen() {
                     </Card.Content>
                 </Card>
 
-                {/* Spacer for FAB */}
-                <View style={{ height: 100 }} />
-            </ScrollView>
+            {/* Spacer for FAB */}
+            <View style={{ height: 100 }} />
+        </ScrollView>
 
-            {/* FAB for recording payment - Always visible (observers have admin rights) */}
+        {/* FAB for recording payment - Hidden for viewers */}
+        {userPermission !== 'viewer' && (
             <FAB
                 icon="plus"
                 label="Record Payment"
@@ -554,7 +573,8 @@ export default function LoanDetailScreen() {
                 onPress={handleRecordPayment}
                 color="#FFFFFF"
             />
-        </SafeAreaView >
+        )}
+    </SafeAreaView >
     );
 }
 
