@@ -122,7 +122,34 @@ class GoogleContactsService {
                 console.log(`Fetched ${contacts.length} contacts, total: ${allContacts.length}`);
             } while (pageToken);
 
-            console.log(`✅ Total contacts fetched: ${allContacts.length}`);
+            // Fetch other contacts (frequently emailed)
+            let otherPageToken: string | undefined;
+            do {
+                const url = `${this.baseUrl}/otherContacts?` +
+                    `readMask=names,emailAddresses,phoneNumbers,photos&` +
+                    `pageSize=1000` +
+                    (otherPageToken ? `&pageToken=${otherPageToken}` : '');
+
+                const response = await fetch(url, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json',
+                    },
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    const otherContactsList = this.parseContacts(data.otherContacts || []);
+                    // Filter duplicates based on email
+                    const newContacts = otherContactsList.filter(nc => !allContacts.some(ac => ac.email === nc.email));
+                    allContacts = [...allContacts, ...newContacts];
+                    otherPageToken = data.nextPageToken;
+                } else {
+                    break;
+                }
+            } while (otherPageToken);
+
+            console.log(`✅ Total contacts fetched (Connections + Other): ${allContacts.length}`);
             return allContacts;
         } catch (error) {
             console.error('Error fetching contacts:', error);
@@ -185,8 +212,8 @@ class GoogleContactsService {
                 source: 'google' as const,
             };
         }).filter(contact =>
-            // Include if has name, email, or phone
-            (contact.name && contact.name !== 'Unknown') || contact.email || contact.phone
+            // strict filter: must have a valid name AND an email address
+            contact.name && contact.name !== 'Unknown' && !!contact.email && contact.email !== ''
         );
     }
 
@@ -211,7 +238,8 @@ export function useGoogleAuth() {
         scopes: [
             'profile',
             'email',
-            'https://www.googleapis.com/auth/contacts.readonly'
+            'https://www.googleapis.com/auth/contacts.readonly',
+            'https://www.googleapis.com/auth/contacts.other.readonly'
         ],
     });
 

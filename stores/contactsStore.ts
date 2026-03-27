@@ -7,7 +7,7 @@ import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { googleContactsService, SimplifiedContact } from '@/services/googleContactsService';
 
-const STORAGE_KEY = 'contacts_cache';
+const STORAGE_KEY = 'contacts_cache_v2';
 const CACHE_DURATION = 24 * 60 * 60 * 1000; // 24 hours
 
 interface ContactsState {
