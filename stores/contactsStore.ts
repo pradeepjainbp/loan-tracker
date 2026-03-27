@@ -23,7 +23,7 @@ interface ContactsState {
     addManualContact: (contact: Omit<SimplifiedContact, 'id' | 'source'>) => void;
     addRecentContact: (contact: SimplifiedContact) => void;
     clearCache: () => Promise<void>;
-    requestPermission: () => Promise<boolean>;
+    saveToStorage: () => Promise<void>;
 }
 
 export const useContactsStore = create<ContactsState>((set, get) => ({
@@ -84,10 +84,16 @@ export const useContactsStore = create<ContactsState>((set, get) => ({
                 error: null,
             });
         } catch (error) {
-            console.error('Failed to fetch contacts:', error);
+            const errorMessage = error instanceof Error ? error.message : 'Failed to fetch contacts';
+            // Only alert softly if it's just a missing token, don't throw a fatal console.error on screen
+            if (errorMessage.includes('No access token available')) {
+                console.log('Google Contacts not connected. User must permit access first.');
+            } else {
+                console.error('Failed to fetch contacts:', error);
+            }
             set({
                 loading: false,
-                error: error instanceof Error ? error.message : 'Failed to fetch contacts'
+                error: errorMessage
             });
         }
     },
@@ -150,22 +156,6 @@ export const useContactsStore = create<ContactsState>((set, get) => ({
             lastSynced: null,
             error: null,
         });
-    },
-
-    /**
-     * Request Google Contacts permission
-     */
-    requestPermission: async () => {
-        try {
-            const granted = await googleContactsService.requestContactsPermission();
-            if (granted) {
-                await get().fetchContacts(true);
-            }
-            return granted;
-        } catch (error) {
-            console.error('Permission request failed:', error);
-            return false;
-        }
     },
 
     /**

@@ -5,8 +5,9 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
-import { TextInput, Avatar, Divider, ActivityIndicator } from 'react-native-paper';
+import { TextInput, Avatar, Divider, ActivityIndicator, Button as PaperButton } from 'react-native-paper';
 import { useContactsStore } from '@/stores/contactsStore';
+import { googleContactsService, useGoogleAuth } from '@/services/googleContactsService';
 import type { SimplifiedContact } from '@/services/googleContactsService';
 import { SIZES } from '@/constants/sizes';
 
@@ -33,7 +34,19 @@ export function ContactAutocomplete({
 }: ContactAutocompleteProps) {
     const [focused, setFocused] = useState(false);
     const [suggestions, setSuggestions] = useState<SimplifiedContact[]>([]);
-    const { searchContacts, loading, fetchContacts } = useContactsStore();
+    const { searchContacts, loading, fetchContacts, error: storeError } = useContactsStore();
+    const { request, response, promptAsync } = useGoogleAuth();
+
+    // Handle Google Auth Response seamlessly
+    useEffect(() => {
+        if (response?.type === 'success') {
+            const { authentication } = response;
+            if (authentication?.accessToken) {
+                googleContactsService.setAccessToken(authentication.accessToken)
+                    .then(() => fetchContacts(true));
+            }
+        }
+    }, [response]);
 
     // Debounced search
     useEffect(() => {
@@ -83,8 +96,24 @@ export function ContactAutocomplete({
             />
 
             {error && <Text style={styles.errorText}>{error}</Text>}
+            {storeError?.includes('access token') && focused && (
+                <View style={[styles.suggestionsContainer, { padding: 16, alignItems: 'center' }]}>
+                    <Text style={{ textAlign: 'center', marginBottom: 8, color: '#6B7280' }}>
+                        Connect Google to sync contacts
+                    </Text>
+                    <PaperButton
+                        mode="contained"
+                        onPress={() => promptAsync()}
+                        disabled={!request}
+                        icon="google"
+                        buttonColor="#4285F4"
+                    >
+                        Connect Google Contacts
+                    </PaperButton>
+                </View>
+            )}
 
-            {showSuggestions && (
+            {showSuggestions && !storeError && (
                 <View style={styles.suggestionsContainer}>
                     <FlatList
                         data={suggestions}
