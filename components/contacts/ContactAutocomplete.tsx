@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput as RNTextInput } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
 import { TextInput, Avatar, Divider, ActivityIndicator } from 'react-native-paper';
 import { useContactsStore } from '@/stores/contactsStore';
 import type { SimplifiedContact } from '@/services/googleContactsService';
@@ -17,6 +17,8 @@ interface ContactAutocompleteProps {
     onChangeText: (text: string) => void;
     placeholder?: string;
     error?: string;
+    keyboardType?: 'default' | 'email-address' | 'numeric' | 'phone-pad';
+    autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
 }
 
 export function ContactAutocomplete({
@@ -26,6 +28,8 @@ export function ContactAutocomplete({
     onChangeText,
     placeholder,
     error,
+    keyboardType = 'default',
+    autoCapitalize = 'words',
 }: ContactAutocompleteProps) {
     const [focused, setFocused] = useState(false);
     const [suggestions, setSuggestions] = useState<SimplifiedContact[]>([]);
@@ -68,6 +72,8 @@ export function ContactAutocomplete({
                 placeholder={placeholder}
                 mode="outlined"
                 error={!!error}
+                keyboardType={keyboardType}
+                autoCapitalize={autoCapitalize}
                 onFocus={() => setFocused(true)}
                 onBlur={() => {
                     // Delay blur to allow click on suggestions

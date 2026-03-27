@@ -270,12 +270,12 @@ export default function CreateLoanModal() {
                         error={errors.counterparty_name}
                     />
 
-                    <TextInput
+                    <ContactAutocomplete
                         label="Their Email (optional)"
                         value={counterpartyEmail}
                         onChangeText={setCounterpartyEmail}
-                        mode="outlined"
-                        style={styles.input}
+                        onSelect={handleCounterpartySelect}
+                        placeholder="Start typing an email..."
                         keyboardType="email-address"
                         autoCapitalize="none"
                     />
@@ -286,39 +286,39 @@ export default function CreateLoanModal() {
             ) : (
                 <>
                     <Text style={styles.sectionLabel}>Lender Details</Text>
-                    <TextInput
+                    <ContactAutocomplete
                         label="Lender's Name"
                         value={lenderName}
                         onChangeText={setLenderName}
-                        mode="outlined"
-                        style={styles.input}
-                        error={!!errors.lender_name}
+                        onSelect={handleLenderSelect}
+                        placeholder="Start typing lender's name..."
+                        error={errors.lender_name}
                     />
-                    <TextInput
+                    <ContactAutocomplete
                         label="Lender's Email (optional)"
                         value={lenderEmail}
                         onChangeText={setLenderEmail}
-                        mode="outlined"
-                        style={styles.input}
+                        onSelect={handleLenderSelect}
+                        placeholder="Start typing lender's email..."
                         keyboardType="email-address"
                         autoCapitalize="none"
                     />
 
                     <Text style={styles.sectionLabel}>Borrower Details</Text>
-                    <TextInput
+                    <ContactAutocomplete
                         label="Borrower's Name"
                         value={borrowerName}
                         onChangeText={setBorrowerName}
-                        mode="outlined"
-                        style={styles.input}
-                        error={!!errors.borrower_name}
+                        onSelect={handleBorrowerSelect}
+                        placeholder="Start typing borrower's name..."
+                        error={errors.borrower_name}
                     />
-                    <TextInput
+                    <ContactAutocomplete
                         label="Borrower's Email (optional)"
                         value={borrowerEmail}
                         onChangeText={setBorrowerEmail}
-                        mode="outlined"
-                        style={styles.input}
+                        onSelect={handleBorrowerSelect}
+                        placeholder="Start typing borrower's email..."
                         keyboardType="email-address"
                         autoCapitalize="none"
                     />
