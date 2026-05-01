@@ -4,6 +4,7 @@ import { Searchbar, SegmentedButtons, FAB } from 'react-native-paper';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLoansStore, useFilteredLoans } from '@/stores/loansStore';
+import { useAuthStore } from '@/stores/authStore';
 import { LoanCard } from '@/components/loan/LoanCard';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { LoanCardSkeleton } from '@/components/ui/Skeleton';
@@ -13,6 +14,7 @@ import type { Loan } from '@/types/domain';
 export default function LoansScreen() {
     const router = useRouter();
     const { loading, fetchLoans, setFilters, filters, parties } = useLoansStore();
+    const { user } = useAuthStore();
     const filteredLoans = useFilteredLoans();
     const [searchQuery, setSearchQuery] = useState('');
 
@@ -43,7 +45,7 @@ export default function LoansScreen() {
 
     const getUserRole = (loanId: string): 'lent' | 'borrowed' | 'observer' => {
         const loanParties = parties.get(loanId) || [];
-        const userParty = loanParties.find((p) => p.status === 'active');
+        const userParty = loanParties.find((p) => p.user_id === user?.id && p.status === 'active');
 
         if (!userParty) return 'lent'; // default fallback
 

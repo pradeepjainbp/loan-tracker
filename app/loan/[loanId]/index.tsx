@@ -424,6 +424,9 @@ export default function LoanDetailScreen() {
                                                     
                                                     accruedInterestUnpaid += periodInterest;
 
+                                                    // Capture balance before payment for Per Day Int. display
+                                                    const balanceBeforePayment = runningPrincipal + accruedInterestUnpaid;
+
                                                     // Apply payment splits properly by dynamically determining it like balance.ts
                                                     let principalChange = 0;
                                                     let interestPaid = 0;
@@ -438,16 +441,16 @@ export default function LoanDetailScreen() {
                                                         principalChange = -txn.amount;
                                                     } else if (txn.txn_type === 'principal_increase') {
                                                         principalChange = txn.amount;
-                                                    } 
-                                                    
+                                                    }
+
                                                     accruedInterestUnpaid -= interestPaid;
                                                     runningPrincipal += principalChange;
 
                                                     // Balance includes principal + accumulated interest
                                                     const balanceWithInterest = runningPrincipal + accruedInterestUnpaid;
 
-                                                    // Daily interest calculation on current balance!
-                                                    const dailyInterest = Math.max(0, balanceWithInterest) * dailyRate;
+                                                    // Per Day Int. uses pre-payment balance (interest rate that was being charged before this payment)
+                                                    const dailyInterest = Math.max(0, balanceBeforePayment) * dailyRate;
 
                                                     // Update previous date
                                                     previousDate = txnDate;

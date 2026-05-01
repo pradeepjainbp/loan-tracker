@@ -9,6 +9,7 @@ import { supabase } from '@/supabase/client';
 import { useAuthStore } from '@/stores/authStore';
 import { useThemeStore } from '@/stores/themeStore';
 import { GlobalSnackbar } from '@/components/shared/GlobalSnackbar';
+import { loanPartyRepo } from '@/repositories/loanPartyRepo';
 
 export default function RootLayout() {
     const { setSession, refreshSession } = useAuthStore();
@@ -20,10 +21,13 @@ export default function RootLayout() {
 
         // Listen for auth changes
         const { data: { subscription } } = supabase.auth.onAuthStateChange(
-            (_event, session) => {
+            (event, session) => {
                 setSession(session);
                 if (session) {
                     refreshSession();
+                    if (event === 'SIGNED_IN') {
+                        loanPartyRepo.claimInvitations().catch(console.error);
+                    }
                 }
             }
         );

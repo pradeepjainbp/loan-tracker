@@ -14,7 +14,7 @@ import { DISCLAIMER } from '@/constants/config';
 
 export default function DashboardScreen() {
     const router = useRouter();
-    const { profile, signOut } = useAuthStore();
+    const { profile, user, signOut } = useAuthStore();
     const { aggregates, loading: dashboardLoading, fetchDashboard } = useDashboardStore();
     const { loans, parties, loading: loansLoading, fetchLoans } = useLoansStore();
 
@@ -52,7 +52,7 @@ export default function DashboardScreen() {
 
     const getUserRole = (loanId: string): 'lent' | 'borrowed' | 'observer' => {
         const loanParties = parties.get(loanId) || [];
-        const userParty = loanParties.find((p) => p.status === 'active');
+        const userParty = loanParties.find((p) => p.user_id === user?.id && p.status === 'active');
 
         if (!userParty) return 'lent'; // default fallback
 

@@ -3,8 +3,11 @@ echo.
 echo === Loan Tracker Deploy ===
 echo.
 
+set "APP_SRC=%~dp0"
+set "WEBSITE=%USERPROFILE%\My Apps\pradeepjainbp website"
+
 echo [1/4] Building Expo web export...
-cd /d "C:\Users\PradeepJain\AppsIcreated\Loan-Tracker\app-src"
+cd /d "%APP_SRC%"
 call npx expo export --platform web
 if errorlevel 1 (
     echo BUILD FAILED. Aborting.
@@ -14,7 +17,7 @@ if errorlevel 1 (
 
 echo.
 echo [2/4] Copying to website folder...
-powershell -Command "Copy-Item -Path 'C:\Users\PradeepJain\AppsIcreated\Loan-Tracker\app-src\dist\*' -Destination 'C:\Users\PradeepJain\My Apps\pradeepjainbp website\loans-app' -Recurse -Force"
+powershell -Command "Copy-Item -Path '%APP_SRC%dist\*' -Destination '%WEBSITE%\loans-app' -Recurse -Force"
 if errorlevel 1 (
     echo COPY FAILED. Aborting.
     pause
@@ -23,7 +26,7 @@ if errorlevel 1 (
 
 echo.
 echo [3/4] Committing to git...
-cd /d "C:\Users\PradeepJain\My Apps\pradeepjainbp website"
+cd /d "%WEBSITE%"
 git add loans-app/
 git commit -m "Rebuild Loan Tracker"
 if errorlevel 1 (

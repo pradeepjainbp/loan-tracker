@@ -12,16 +12,13 @@ WebBrowser.maybeCompleteAuthSession();
 export const useAuthStore = create<AuthState>((set, get) => ({
     session: null,
     profile: null,
+    user: null,
     authStatus: 'loading',
-
-    // Convenience getter for user
-    get user() {
-        return get().session?.user || null;
-    },
 
     setSession: (session) => {
         set({
             session,
+            user: session?.user ?? null,
             authStatus: session ? 'authenticated' : 'unauthenticated',
         });
     },
@@ -54,7 +51,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 provider: 'google',
                 options: {
                     redirectTo: typeof window !== 'undefined'
-                        ? window.location.origin + window.location.pathname
+                        ? window.location.origin + '/loans-app/'
                         : AuthSession.makeRedirectUri({ path: 'auth/callback' }),
                 },
             });
@@ -129,6 +126,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
             set({
                 session: null,
+                user: null,
                 profile: null,
                 authStatus: 'unauthenticated',
             });
@@ -145,7 +143,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             if (error) throw error;
 
             if (session) {
-                set({ session, authStatus: 'authenticated' });
+                set({ session, user: session.user, authStatus: 'authenticated' });
 
                 // Fetch profile
                 const { data: profile } = await supabase
@@ -177,7 +175,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                     }
                 }
             } else {
-                set({ session: null, profile: null, authStatus: 'unauthenticated' });
+                set({ session: null, user: null, profile: null, authStatus: 'unauthenticated' });
             }
         } catch (error) {
             console.error('Refresh session error:', error);
